@@ -4,91 +4,156 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Iowa Boys Basketball — Sign in</title>
+<title>Iowa Hoops Report — Sign in</title>
 <script>
-/* ===== SETUP: paste your two Supabase values here (Project Settings → API) =====
+/* ===== SETUP: your two public Supabase values (Project Settings → API) =====
    Both are designed to be public. NEVER paste the service_role / secret key here. */
-const SUPABASE_URL = 'https://mdbbxphznezifqmdeyzv.supabase.co';          // e.g. https://abcdefghijkl.supabase.co
-const SUPABASE_KEY = 'sb_publishable_T43GvM8wafzTvGkveB2VAw_MvUuUJ7G';  // starts with sb_publishable_ or eyJ...
+const SUPABASE_URL = 'https://mdbbxphznezifqmdeyzv.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_T43GvM8wafzTvGkveB2VAw_MvUuUJ7G';
 const BUCKET = 'site-data';                                     // private storage bucket name
 const FILES = ['rosters.json', 'stats.json', 'articles.json', 'players.json'];
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
-:root{--ink:#111827;--muted:#6b7280;--line:#e5e7eb;--accent:#1d4ed8;--bg:#f3f5f9;--bad:#b42318;--ok:#067647}
+:root{--ink:#131a26;--muted:#5b6678;--line:#dde2ea;--accent:#1f4fd1;--accent-soft:#e6edfd;--bg:#f4f6f9;--band:#0f1520;--orange:#f08a24;--bad:#b42318;--ok:#067647;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;--body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
 *{box-sizing:border-box}
-body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
-.band{background:#111827;color:#fff;padding:28px 20px}
-.band h1{margin:0 auto;max-width:420px;font-size:26px;letter-spacing:-.01em}
-.band p{margin:4px auto 0;max-width:420px;color:#cbd5e1;font-size:14px}
-main{max-width:420px;margin:28px auto;padding:0 20px}
-.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px}
-h2{margin:0 0 14px;font-size:18px}
-label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
-input{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
+html,body{height:100%}
+body{margin:0;font:15px/1.5 var(--body);color:var(--ink);background:var(--bg)}
+.wrap{min-height:100%;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.brand{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 0% 0%,#1d2a44 0%,var(--band) 60%);color:#eef2f8;padding:56px 56px 40px;display:flex;flex-direction:column;justify-content:space-between}
+.brand svg.court{position:absolute;right:-120px;bottom:-140px;width:560px;opacity:.13;pointer-events:none}
+.logo{display:flex;align-items:center;gap:12px}
+.ball{width:44px;height:44px;flex:none}
+.brand h1{font-family:var(--display);font-weight:700;font-size:3.1rem;line-height:.95;margin:28px 0 12px;letter-spacing:.01em}
+.brand h1 span{color:var(--orange)}
+.brand .lead{font-size:1.05rem;color:#c3ccda;max-width:30em;margin:0 0 28px}
+.feat{list-style:none;padding:0;margin:0;display:grid;gap:14px;max-width:30em}
+.feat li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;color:#dbe2ec}
+.feat b{color:#fff;display:block}
+.feat i{font-style:normal;width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.08);display:grid;place-items:center;font-size:15px}
+.brand .foot{font-size:12.5px;color:#8b97aa;margin-top:36px}
+.panel{display:flex;align-items:center;justify-content:center;padding:40px 24px}
+.card{width:100%;max-width:400px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:28px;box-shadow:0 12px 40px rgba(19,26,38,.08)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:10px;padding:4px;margin-bottom:22px}
+.tabs button{border:0;background:none;padding:9px;border-radius:7px;font:600 14px var(--body);color:var(--muted);cursor:pointer}
+.tabs button[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+h2{font-family:var(--display);font-size:1.7rem;margin:0 0 4px;font-weight:700}
+.sub{color:var(--muted);font-size:14px;margin:0 0 18px}
+label{display:block;font-size:13px;font-weight:600;margin:14px 0 5px}
+input{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;background:#fff}
 input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
-button{margin-top:16px;width:100%;padding:11px;border:0;border-radius:8px;background:var(--accent);color:#fff;font:600 15px system-ui;cursor:pointer}
-button[disabled]{opacity:.6;cursor:wait}
-.link{background:none;color:var(--accent);width:auto;padding:0;margin-top:12px;font-weight:500;font-size:14px}
-.msg{margin-top:12px;font-size:14px;min-height:1em}.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
-.note{color:var(--muted);font-size:13px;margin-top:16px}
+.pw{position:relative}.pw input{padding-right:64px}
+.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--accent);font:600 12.5px var(--body);cursor:pointer;padding:6px}
+.primary{margin-top:20px;width:100%;padding:12px;border:0;border-radius:9px;background:var(--accent);color:#fff;font:600 15px var(--body);cursor:pointer}
+.primary[disabled]{opacity:.6;cursor:wait}
+.row{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.link{background:none;border:0;color:var(--accent);padding:0;font:500 14px var(--body);cursor:pointer}
+.msg{margin-top:14px;font-size:14px;min-height:1.2em}.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+.fine{color:var(--muted);font-size:12.5px;margin-top:18px}
+.spin{width:28px;height:28px;border:3px solid var(--accent-soft);border-top-color:var(--accent);border-radius:50%;animation:s 0.8s linear infinite;margin:6px 0 10px}
+@keyframes s{to{transform:rotate(360deg)}}
 [hidden]{display:none!important}
+@media (max-width:860px){.wrap{grid-template-columns:1fr}.brand{padding:32px 24px 28px}.brand h1{font-size:2.4rem;margin-top:18px}.feat{display:none}.brand .foot{display:none}.brand .lead{margin-bottom:0}.panel{padding:24px 16px 40px;align-items:flex-start}}
 </style>
 </head>
 <body>
-<div class="band"><h1>Iowa Boys Basketball</h1><p>Rankings, scouting and stats · members only</p></div>
-<main>
-  <div class="card" id="signin">
-    <h2>Sign in</h2>
-    <form id="fIn">
-      <label for="em">Email</label><input id="em" type="email" autocomplete="username" required>
-      <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
-      <button id="bIn" type="submit">Sign in</button>
-    </form>
-    <button class="link" id="bForgot" type="button">Forgot your password?</button>
-    <div class="msg" id="mIn" role="status"></div>
-    <p class="note">Accounts are by invitation only. Ask the site owner for an invite.</p>
-  </div>
+<div class="wrap">
+  <section class="brand">
+    <svg class="court" viewBox="0 0 500 500" fill="none" stroke="#fff" stroke-width="6" aria-hidden="true"><rect x="10" y="10" width="480" height="480"/><circle cx="250" cy="250" r="70"/><line x1="10" y1="250" x2="490" y2="250"/><rect x="170" y="10" width="160" height="150"/><circle cx="250" cy="160" r="60"/><path d="M60 10v60a190 190 0 0 0 380 0V10"/></svg>
+    <div>
+      <div class="logo"><svg class="ball" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#f08a24"/><g fill="none" stroke="#1b1b1b" stroke-width="2"><circle cx="24" cy="24" r="22"/><path d="M2 24h44M24 2v44M8 8c8 8 8 24 0 32M40 8c-8 8-8 24 0 32"/></g></svg><span style="font:600 13px var(--body);letter-spacing:.12em;text-transform:uppercase;color:#aab5c6">Members site</span></div>
+      <h1>Iowa Hoops <span>Report</span></h1>
+      <p class="lead">Rankings, stats, scouting and postseason odds for every Iowa boys basketball team.</p>
+      <ul class="feat">
+        <li><i>📊</i><div><b>Power rankings for all 4 classes</b>Updated every day from official scores, with state-tournament odds.</div></li>
+        <li><i>🏀</i><div><b>Box scores and player stats</b>Every game's official Bound box score, plus an MVP race.</div></li>
+        <li><i>📋</i><div><b>Scouting reports</b>Top players and tendencies for any opponent on your schedule.</div></li>
+        <li><i>📰</i><div><b>Area recaps</b>How your conference and nearby schools did, with local stories.</div></li>
+      </ul>
+    </div>
+    <div class="foot">Scores from BC Moore Rankings and Bound. Not affiliated with the IHSAA.</div>
+  </section>
 
-  <div class="card" id="reset" hidden>
-    <h2>Reset your password</h2>
-    <form id="fReset">
-      <label for="em2">Email</label><input id="em2" type="email" autocomplete="username" required>
-      <button type="submit">Email me a reset link</button>
-    </form>
-    <button class="link" id="bBack" type="button">Back to sign in</button>
-    <div class="msg" id="mReset" role="status"></div>
-  </div>
+  <section class="panel">
+    <div class="card">
+      <div id="authTabs" class="tabs" role="tablist">
+        <button type="button" role="tab" id="tIn" aria-selected="true">Sign in</button>
+        <button type="button" role="tab" id="tUp" aria-selected="false">Create account</button>
+      </div>
 
-  <div class="card" id="setpw" hidden>
-    <h2>Set your password</h2>
-    <form id="fSet">
-      <label for="np1">New password (at least 8 characters)</label><input id="np1" type="password" autocomplete="new-password" minlength="8" required>
-      <label for="np2">Repeat new password</label><input id="np2" type="password" autocomplete="new-password" minlength="8" required>
-      <button type="submit">Save password and continue</button>
-    </form>
-    <div class="msg" id="mSet" role="status"></div>
-  </div>
+      <div id="signin">
+        <h2>Welcome back</h2><p class="sub">Sign in to see today's rankings.</p>
+        <form id="fIn">
+          <label for="em">Email</label><input id="em" type="email" autocomplete="username" required>
+          <label for="pw">Password</label><div class="pw"><input id="pw" type="password" autocomplete="current-password" required><button type="button" class="eye" data-eye="pw">Show</button></div>
+          <button class="primary" id="bIn" type="submit">Sign in</button>
+        </form>
+        <div class="row"><button class="link" id="bForgot" type="button">Forgot your password?</button></div>
+        <div class="msg" id="mIn" role="status"></div>
+      </div>
 
-  <div class="card" id="loading" hidden><h2>Loading…</h2><div class="msg" id="mLoad"></div></div>
-</main>
+      <div id="signup" hidden>
+        <h2>Create your account</h2><p class="sub">It takes less than a minute.</p>
+        <form id="fUp">
+          <label for="nm">Name</label><input id="nm" type="text" autocomplete="name" required>
+          <label for="em3">Email</label><input id="em3" type="email" autocomplete="email" required>
+          <label for="pw3">Password <span style="font-weight:400;color:var(--muted)">(at least 8 characters)</span></label><div class="pw"><input id="pw3" type="password" autocomplete="new-password" minlength="8" required><button type="button" class="eye" data-eye="pw3">Show</button></div>
+          <button class="primary" id="bUp" type="submit">Create account</button>
+        </form>
+        <div class="msg" id="mUp" role="status"></div>
+        <p class="fine">We only use your email to sign you in and reset your password.</p>
+      </div>
+
+      <div id="reset" hidden>
+        <h2>Reset your password</h2><p class="sub">We'll email you a link to choose a new one.</p>
+        <form id="fReset">
+          <label for="em2">Email</label><input id="em2" type="email" autocomplete="username" required>
+          <button class="primary" type="submit">Email me a reset link</button>
+        </form>
+        <div class="row"><button class="link" id="bBack" type="button">← Back to sign in</button></div>
+        <div class="msg" id="mReset" role="status"></div>
+      </div>
+
+      <div id="setpw" hidden>
+        <h2>Choose a password</h2><p class="sub">You'll use it to sign in from now on.</p>
+        <form id="fSet">
+          <label for="np1">New password (at least 8 characters)</label><input id="np1" type="password" autocomplete="new-password" minlength="8" required>
+          <label for="np2">Repeat new password</label><input id="np2" type="password" autocomplete="new-password" minlength="8" required>
+          <button class="primary" type="submit">Save password and continue</button>
+        </form>
+        <div class="msg" id="mSet" role="status"></div>
+      </div>
+
+      <div id="loading" hidden><div class="spin"></div><h2>Loading…</h2><div class="msg ok" id="mLoad">Getting the latest rankings and stats…</div></div>
+    </div>
+  </section>
+</div>
 
 <script>
 const $ = id => document.getElementById(id);
-const show = id => ['signin','reset','setpw','loading'].forEach(x => $(x).hidden = x !== id);
+const VIEWS = ['signin','signup','reset','setpw','loading'];
+const show = id => { VIEWS.forEach(x => $(x).hidden = x !== id); $('authTabs').hidden = !['signin','signup'].includes(id);
+  $('tIn').setAttribute('aria-selected', id === 'signin'); $('tUp').setAttribute('aria-selected', id === 'signup'); };
 const say = (id, t, ok) => { const m = $(id); m.textContent = t; m.className = 'msg ' + (ok ? 'ok' : 'bad'); };
+document.querySelectorAll('[data-eye]').forEach(b => b.onclick = () => { const i = $(b.dataset.eye); const v = i.type === 'password'; i.type = v ? 'text' : 'password'; b.textContent = v ? 'Hide' : 'Show'; });
 
 if (SUPABASE_URL.startsWith('PASTE') || SUPABASE_KEY.startsWith('PASTE')) {
   say('mIn', 'Setup not finished: paste the Supabase Project URL and publishable key at the top of index.html.');
   $('bIn').disabled = true;
 }
-// Invite and reset links come back with type=invite / type=recovery in the URL: ask for a new password first.
+// Supabase email links (invite, password reset, sign-up confirmation) come back with tokens in the address.
+const authInUrl = /access_token=|type=(invite|recovery|signup)|[?&]code=/.test(location.hash + location.search);
 const needsPassword = /type=(invite|recovery)/.test(location.hash + location.search);
+// A link to a page of the site (like #/team/fort-madison) is kept so it opens after signing in.
+const pageLink = !authInUrl && location.hash.startsWith('#/') ? location.hash : '';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, detectSessionInUrl: true } });
 window.__sb = sb;
 
 async function openSite() {
-  show('loading'); say('mLoad', 'Getting the latest rankings and stats…', true);
+  show('loading');
   try {
     const get = async name => {
       const { data, error } = await sb.storage.from(BUCKET).download(name);
@@ -98,20 +163,19 @@ async function openSite() {
     const [app, ...json] = await Promise.all([get('app.html'), ...FILES.map(get)]);
     const DATA = {}; FILES.forEach((f, k) => { try { DATA[f] = JSON.parse(json[k]); } catch (e) { DATA[f] = null; } });
     window.__DATA = DATA;
-    const bs = 'padding:8px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font:600 13px system-ui;cursor:pointer;margin-left:6px';
-    const signOut = `<div style="position:fixed;right:12px;bottom:12px;z-index:99"><button style="${bs}" onclick="(async()=>{const p=prompt('New password (at least 8 characters):');if(!p)return;if(p.length<8)return alert('Use at least 8 characters.');const {error}=await window.__sb.auth.updateUser({password:p});alert(error?error.message:'Password changed.')})()">Change password</button><button style="${bs}" onclick="window.__sb.auth.signOut().then(()=>{location.hash='';location.reload()})">Sign out</button></div>`;
-    const html = app.replace(/<\/body>\s*<\/html>\s*$/i, signOut + '</body></html>');
-    history.replaceState(null, '', location.pathname);
-    document.open(); document.write(html.includes(signOut) ? html : html + signOut); document.close();
+    // Older versions of the site had no account menu: add a small one so people can still sign out.
+    const fallback = app.includes('id="acct"') ? '' :
+      `<div style="position:fixed;right:12px;top:12px;z-index:99"><button style="padding:7px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font:600 13px system-ui;cursor:pointer" onclick="window.__sb.auth.signOut().then(()=>{location.hash='';location.reload()})">Sign out</button></div>`;
+    const html = fallback ? app.replace(/<\/body>\s*<\/html>\s*$/i, fallback + '</body></html>') : app;
+    history.replaceState(null, '', location.pathname + pageLink);
+    document.open(); document.write(html); document.close();
   } catch (e) {
     show('signin');
-    say('mIn', 'Signed in, but the site data could not be loaded (' + e.message + '). Check that the files are in the "' + BUCKET + '" bucket and the read policy is set.');
+    say('mIn', 'You are signed in, but the site could not be loaded (' + e.message + '). Please try again in a minute or contact the site owner.');
   }
 }
 
-sb.auth.onAuthStateChange((event, session) => {
-  if (event === 'PASSWORD_RECOVERY') show('setpw');
-});
+sb.auth.onAuthStateChange(event => { if (event === 'PASSWORD_RECOVERY') show('setpw'); });
 
 (async () => {
   const { data: { session } } = await sb.auth.getSession();
@@ -120,13 +184,39 @@ sb.auth.onAuthStateChange((event, session) => {
   else show('signin');
 })();
 
+$('tIn').onclick = () => show('signin');
+$('tUp').onclick = () => { if ($('em').value) $('em3').value = $('em').value; show('signup'); };
+
 $('fIn').addEventListener('submit', async e => {
   e.preventDefault(); $('bIn').disabled = true; say('mIn', 'Signing in…', true);
   const { error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('pw').value });
   $('bIn').disabled = false;
-  if (error) return say('mIn', error.message === 'Invalid login credentials' ? 'That email and password do not match an account.' : error.message);
+  if (error) {
+    if (error.message === 'Invalid login credentials') return say('mIn', 'That email and password do not match an account.');
+    if (/not confirmed/i.test(error.message)) return say('mIn', 'Please confirm your email first: open the link we sent you when you created your account.');
+    return say('mIn', error.message);
+  }
   openSite();
 });
+
+$('fUp').addEventListener('submit', async e => {
+  e.preventDefault(); $('bUp').disabled = true; say('mUp', 'Creating your account…', true);
+  const { data, error } = await sb.auth.signUp({
+    email: $('em3').value.trim(), password: $('pw3').value,
+    options: { data: { name: $('nm').value.trim() }, emailRedirectTo: location.origin + location.pathname }
+  });
+  $('bUp').disabled = false;
+  if (error) {
+    if (/not allowed|disabled/i.test(error.message)) return say('mUp', 'New accounts are by invitation only right now. Ask the site owner for an invite.');
+    if (/already registered/i.test(error.message)) return say('mUp', 'That email already has an account. Use Sign in, or "Forgot your password?".');
+    return say('mUp', error.message);
+  }
+  if (data.session) return openSite();               // email confirmation turned off
+  if (data.user && data.user.identities && data.user.identities.length === 0)
+    return say('mUp', 'That email already has an account. Use Sign in, or "Forgot your password?".');
+  say('mUp', 'Almost done! We sent a confirmation link to ' + $('em3').value.trim() + '. Open it to finish creating your account.', true);
+});
+
 $('bForgot').onclick = () => { $('em2').value = $('em').value; show('reset'); };
 $('bBack').onclick = () => show('signin');
 $('fReset').addEventListener('submit', async e => {
