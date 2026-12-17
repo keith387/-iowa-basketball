@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Iowa Boys Basketball — Sign in</title>
+<script>
+/* ===== SETUP: paste your two Supabase values here (Project Settings → API) =====
+   Both are designed to be public. NEVER paste the service_role / secret key here. */
+const SUPABASE_URL = 'https://mdbbxphznezifqmdeyzv.supabase.co';          // e.g. https://abcdefghijkl.supabase.co
+const SUPABASE_KEY = 'sb_publishable_T43GvM8wafzTvGkveB2VAw_MvUuUJ7G';  // starts with sb_publishable_ or eyJ...
+const BUCKET = 'site-data';                                     // private storage bucket name
+const FILES = ['rosters.json', 'stats.json', 'articles.json', 'players.json'];
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--ink:#111827;--muted:#6b7280;--line:#e5e7eb;--accent:#1d4ed8;--bg:#f3f5f9;--bad:#b42318;--ok:#067647}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+.band{background:#111827;color:#fff;padding:28px 20px}
+.band h1{margin:0 auto;max-width:420px;font-size:26px;letter-spacing:-.01em}
+.band p{margin:4px auto 0;max-width:420px;color:#cbd5e1;font-size:14px}
+main{max-width:420px;margin:28px auto;padding:0 20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px}
+h2{margin:0 0 14px;font-size:18px}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+input{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
+input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+button{margin-top:16px;width:100%;padding:11px;border:0;border-radius:8px;background:var(--accent);color:#fff;font:600 15px system-ui;cursor:pointer}
+button[disabled]{opacity:.6;cursor:wait}
+.link{background:none;color:var(--accent);width:auto;padding:0;margin-top:12px;font-weight:500;font-size:14px}
+.msg{margin-top:12px;font-size:14px;min-height:1em}.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+.note{color:var(--muted);font-size:13px;margin-top:16px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="band"><h1>Iowa Boys Basketball</h1><p>Rankings, scouting and stats · members only</p></div>
+<main>
+  <div class="card" id="signin">
+    <h2>Sign in</h2>
+    <form id="fIn">
+      <label for="em">Email</label><input id="em" type="email" autocomplete="username" required>
+      <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+      <button id="bIn" type="submit">Sign in</button>
+    </form>
+    <button class="link" id="bForgot" type="button">Forgot your password?</button>
+    <div class="msg" id="mIn" role="status"></div>
+    <p class="note">Accounts are by invitation only. Ask the site owner for an invite.</p>
+  </div>
+
+  <div class="card" id="reset" hidden>
+    <h2>Reset your password</h2>
+    <form id="fReset">
+      <label for="em2">Email</label><input id="em2" type="email" autocomplete="username" required>
+      <button type="submit">Email me a reset link</button>
+    </form>
+    <button class="link" id="bBack" type="button">Back to sign in</button>
+    <div class="msg" id="mReset" role="status"></div>
+  </div>
+
+  <div class="card" id="setpw" hidden>
+    <h2>Set your password</h2>
+    <form id="fSet">
+      <label for="np1">New password (at least 8 characters)</label><input id="np1" type="password" autocomplete="new-password" minlength="8" required>
+      <label for="np2">Repeat new password</label><input id="np2" type="password" autocomplete="new-password" minlength="8" required>
+      <button type="submit">Save password and continue</button>
+    </form>
+    <div class="msg" id="mSet" role="status"></div>
+  </div>
+
+  <div class="card" id="loading" hidden><h2>Loading…</h2><div class="msg" id="mLoad"></div></div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const show = id => ['signin','reset','setpw','loading'].forEach(x => $(x).hidden = x !== id);
+const say = (id, t, ok) => { const m = $(id); m.textContent = t; m.className = 'msg ' + (ok ? 'ok' : 'bad'); };
+
+if (SUPABASE_URL.startsWith('PASTE') || SUPABASE_KEY.startsWith('PASTE')) {
+  say('mIn', 'Setup not finished: paste the Supabase Project URL and publishable key at the top of index.html.');
+  $('bIn').disabled = true;
+}
+// Invite and reset links come back with type=invite / type=recovery in the URL: ask for a new password first.
+const needsPassword = /type=(invite|recovery)/.test(location.hash + location.search);
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, detectSessionInUrl: true } });
+window.__sb = sb;
+
+async function openSite() {
+  show('loading'); say('mLoad', 'Getting the latest rankings and stats…', true);
+  try {
+    const get = async name => {
+      const { data, error } = await sb.storage.from(BUCKET).download(name);
+      if (error) throw new Error(name + ': ' + (error.message || error));
+      return data.text();
+    };
+    const [app, ...json] = await Promise.all([get('app.html'), ...FILES.map(get)]);
+    const DATA = {}; FILES.forEach((f, k) => { try { DATA[f] = JSON.parse(json[k]); } catch (e) { DATA[f] = null; } });
+    window.__DATA = DATA;
+    const bs = 'padding:8px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font:600 13px system-ui;cursor:pointer;margin-left:6px';
+    const signOut = `<div style="position:fixed;right:12px;bottom:12px;z-index:99"><button style="${bs}" onclick="(async()=>{const p=prompt('New password (at least 8 characters):');if(!p)return;if(p.length<8)return alert('Use at least 8 characters.');const {error}=await window.__sb.auth.updateUser({password:p});alert(error?error.message:'Password changed.')})()">Change password</button><button style="${bs}" onclick="window.__sb.auth.signOut().then(()=>{location.hash='';location.reload()})">Sign out</button></div>`;
+    const html = app.replace(/<\/body>\s*<\/html>\s*$/i, signOut + '</body></html>');
+    history.replaceState(null, '', location.pathname);
+    document.open(); document.write(html.includes(signOut) ? html : html + signOut); document.close();
+  } catch (e) {
+    show('signin');
+    say('mIn', 'Signed in, but the site data could not be loaded (' + e.message + '). Check that the files are in the "' + BUCKET + '" bucket and the read policy is set.');
+  }
+}
+
+sb.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY') show('setpw');
+});
+
+(async () => {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session && needsPassword) show('setpw');
+  else if (session) openSite();
+  else show('signin');
+})();
+
+$('fIn').addEventListener('submit', async e => {
+  e.preventDefault(); $('bIn').disabled = true; say('mIn', 'Signing in…', true);
+  const { error } = await sb.auth.signInWithPassword({ email: $('em').value.trim(), password: $('pw').value });
+  $('bIn').disabled = false;
+  if (error) return say('mIn', error.message === 'Invalid login credentials' ? 'That email and password do not match an account.' : error.message);
+  openSite();
+});
+$('bForgot').onclick = () => { $('em2').value = $('em').value; show('reset'); };
+$('bBack').onclick = () => show('signin');
+$('fReset').addEventListener('submit', async e => {
+  e.preventDefault();
+  const { error } = await sb.auth.resetPasswordForEmail($('em2').value.trim(), { redirectTo: location.origin + location.pathname });
+  say('mReset', error ? error.message : 'If that email has an account, a reset link is on its way. Check your inbox.', !error);
+});
+$('fSet').addEventListener('submit', async e => {
+  e.preventDefault();
+  if ($('np1').value !== $('np2').value) return say('mSet', 'The two passwords do not match.');
+  const { error } = await sb.auth.updateUser({ password: $('np1').value });
+  if (error) return say('mSet', error.message);
+  say('mSet', 'Password saved.', true); openSite();
+});
+</script>
+</body>
+</html>
